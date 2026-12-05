@@ -3,6 +3,7 @@ package com.example.demo.controller;
 import com.example.demo.dto.VehiculeRequestDto;
 import com.example.demo.dto.VehiculeResponseDto;
 import com.example.demo.dto.VehiculeResumeDto;
+import com.example.demo.dto.NbVehiculesAgenceDto;
 import com.example.demo.enums.CategorieVehicule;
 import com.example.demo.enums.StatutVehicule;
 import com.example.demo.service.IVehiculeService;
@@ -11,6 +12,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import jakarta.validation.Valid;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -107,6 +109,41 @@ public class VehiculeController {
     @GetMapping("/recherche/sans-agence")
     public List<VehiculeResumeDto> findWithoutAgence() {
         return vehiculeService.findWithoutAgence();
+    }
+
+    @GetMapping("/recherche/ville/{ville}")
+    public List<VehiculeResumeDto> findByVilleAgence(@PathVariable String ville) {
+        return vehiculeService.findByVilleAgence(ville);
+    }
+
+    @GetMapping("/recherche/equipement/{libelle}")
+    public List<VehiculeResumeDto> findByEquipement(@PathVariable String libelle) {
+        return vehiculeService.findByEquipement(libelle);
+    }
+
+    @GetMapping("/recherche/equipements/minimum/{n}")
+    public List<VehiculeResumeDto> findWithAtLeastNEquipements(@PathVariable long n) {
+        return vehiculeService.findAvecAuMoinsNEquipements(n);
+    }
+
+    @GetMapping("/recherche/reserves-client/{clientId}")
+    public List<VehiculeResumeDto> findReservedByClient(@PathVariable Long clientId) {
+        return vehiculeService.findReservesParClient(clientId);
+    }
+
+    @GetMapping("/recherche/jamais-reserves")
+    public List<VehiculeResumeDto> findNeverReserved() {
+        return vehiculeService.findJamaisReserves();
+    }
+
+    @GetMapping("/recherche/maintenance/{date}")
+    public List<VehiculeResumeDto> findInMaintenanceOn(@PathVariable LocalDate date) {
+        return vehiculeService.findEnMaintenanceLe(date);
+    }
+
+    @GetMapping("/recherche/compter-par-agence")
+    public List<NbVehiculesAgenceDto> countVehiclesByAgency() {
+        return vehiculeService.compterParAgence();
     }
 
     @PostMapping

@@ -3,10 +3,12 @@ package com.example.demo.service;
 import com.example.demo.dto.VehiculeRequestDto;
 import com.example.demo.dto.VehiculeResponseDto;
 import com.example.demo.dto.VehiculeResumeDto;
+import com.example.demo.dto.NbVehiculesAgenceDto;
 import com.example.demo.entity.Vehicule;
 import com.example.demo.enums.CategorieVehicule;
 import com.example.demo.enums.StatutVehicule;
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.List;
 
 public interface IVehiculeService {
@@ -39,6 +41,20 @@ public interface IVehiculeService {
     List<VehiculeResumeDto> findByAgenceId(Long agenceId);
 
     List<VehiculeResumeDto> findWithoutAgence();
+
+    List<VehiculeResumeDto> findByVilleAgence(String ville);
+
+    List<VehiculeResumeDto> findByEquipement(String libelle);
+
+    List<VehiculeResumeDto> findAvecAuMoinsNEquipements(long n);
+
+    List<VehiculeResumeDto> findReservesParClient(Long clientId);
+
+    List<VehiculeResumeDto> findJamaisReserves();
+
+    List<VehiculeResumeDto> findEnMaintenanceLe(LocalDate date);
+
+    List<NbVehiculesAgenceDto> compterParAgence();
 
     List<VehiculeResumeDto> findAll();
 

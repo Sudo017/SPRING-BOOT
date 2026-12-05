@@ -37,6 +37,14 @@ The application listens on port `8081` and uses the `/api` context path. The loc
 - Three cheapest vehicles: `GET /api/vehicules/recherche/moins-chers`
 - Search by agency ID: `GET /api/vehicules/recherche/agence/1`
 - Vehicles without an agency: `GET /api/vehicules/recherche/sans-agence`
+- Vehicles in an agency's city: `GET /api/vehicules/recherche/ville/Tunis`
+- Vehicles with an equipment: `GET /api/vehicules/recherche/equipement/GPS`
+- Vehicles with at least N equipment items: `GET /api/vehicules/recherche/equipements/minimum/2`
+- Vehicles reserved by a client ID: `GET /api/vehicules/recherche/reserves-client/1`
+- Vehicles never reserved: `GET /api/vehicules/recherche/jamais-reserves`
+- Vehicles under maintenance on a date: `GET /api/vehicules/recherche/maintenance/2026-12-05`
+- Vehicle counts by agency: `GET /api/vehicules/recherche/compter-par-agence`
+- Vehicle detail (`/{id}`) fetches agency and equipment data together.
 - List reservations by date: `GET /api/reservations/date?date=2026-12-05`
 - List distinct vehicles reserved by client email: `GET /api/reservations/vehicules?email=client@example.com`
 
