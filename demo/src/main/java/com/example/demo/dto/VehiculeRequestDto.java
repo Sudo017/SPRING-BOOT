@@ -17,8 +17,7 @@ public record VehiculeRequestDto(
         @NotBlank @Size(max = 100) String modele,
         @NotNull CategorieVehicule categorie,
         @NotNull @PositiveOrZero BigDecimal tarifJournalier,
-        @NotNull StatutVehicule statut,
-        @Positive Long agenceId) {
+        @NotNull @Positive Long agenceId) {
 
     public Vehicule toEntity() {
         Vehicule vehicule = new Vehicule();
@@ -27,12 +26,10 @@ public record VehiculeRequestDto(
         vehicule.setModele(modele);
         vehicule.setCategorie(categorie);
         vehicule.setTarifJournalier(tarifJournalier);
-        vehicule.setStatut(statut);
-        if (agenceId != null) {
-            Agence agence = new Agence();
-            agence.setIdAgence(agenceId);
-            vehicule.setAgence(agence);
-        }
+        vehicule.setStatut(StatutVehicule.DISPONIBLE);
+        Agence agence = new Agence();
+        agence.setIdAgence(agenceId);
+        vehicule.setAgence(agence);
         return vehicule;
     }
 }
