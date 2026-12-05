@@ -1,6 +1,9 @@
 package com.example.demo.controller;
 
 import com.example.demo.dto.VehiculeRequestDto;
+import com.example.demo.dto.VehiculeRequestDto;
+import com.example.demo.dto.VehiculeResponseDto;
+import com.example.demo.dto.VehiculeResumeDto;
 import com.example.demo.entity.Vehicule;
 import com.example.demo.enums.CategorieVehicule;
 import com.example.demo.service.IVehiculeService;
@@ -33,12 +36,12 @@ public class VehiculeController {
     }
 
     @GetMapping
-    public List<Vehicule> getAll() {
+    public List<VehiculeResumeDto> getAll() {
         return vehiculeService.findAll();
     }
 
     @GetMapping("/{id}")
-    public Vehicule getVehicule(@PathVariable Long id) {
+    public VehiculeResponseDto getVehicule(@PathVariable Long id) {
         return vehiculeService.findById(id);
     }
 
@@ -56,13 +59,13 @@ public class VehiculeController {
     }
 
     @PostMapping
-    public Vehicule add(@Valid @RequestBody VehiculeRequestDto vehicule) {
-        return vehiculeService.create(vehicule.toEntity());
+    public ResponseEntity<VehiculeResponseDto> add(@Valid @RequestBody VehiculeRequestDto vehicule) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(vehiculeService.create(vehicule));
     }
 
     @PutMapping("/{id}")
-    public Vehicule update(@PathVariable Long id, @Valid @RequestBody VehiculeRequestDto vehicule) {
-        return vehiculeService.update(id, vehicule.toEntity());
+    public VehiculeResponseDto update(@PathVariable Long id, @Valid @RequestBody VehiculeRequestDto vehicule) {
+        return vehiculeService.update(id, vehicule);
     }
 
     @DeleteMapping("/{id}")
@@ -77,7 +80,7 @@ public class VehiculeController {
             @ApiResponse(responseCode = "409", description = "Opération refusée par une règle de gestion")
     })
     @PostMapping("/{id}/equipements/{equipementId}")
-    public Vehicule affecterEquipement(@PathVariable Long id, @PathVariable Long equipementId) {
+    public VehiculeResponseDto affecterEquipement(@PathVariable Long id, @PathVariable Long equipementId) {
         return vehiculeService.affecterEquipement(id, equipementId);
     }
 
@@ -88,7 +91,7 @@ public class VehiculeController {
             @ApiResponse(responseCode = "409", description = "Opération refusée par une règle de gestion")
     })
     @DeleteMapping("/{id}/equipements/{equipementId}")
-    public Vehicule desaffecterEquipement(@PathVariable Long id, @PathVariable Long equipementId) {
+    public VehiculeResponseDto desaffecterEquipement(@PathVariable Long id, @PathVariable Long equipementId) {
         return vehiculeService.desaffecterEquipement(id, equipementId);
     }
 
@@ -99,9 +102,9 @@ public class VehiculeController {
             @ApiResponse(responseCode = "404", description = "Ressource introuvable")
     })
     @PostMapping("/agence/{agenceId}")
-    public ResponseEntity<Vehicule> addVehiculeAndAssignToAgence(@PathVariable Long agenceId,
+    public ResponseEntity<VehiculeResponseDto> addVehiculeAndAssignToAgence(@PathVariable Long agenceId,
             @Valid @RequestBody VehiculeRequestDto vehicule) {
         return ResponseEntity.status(HttpStatus.CREATED)
-                .body(vehiculeService.addVehiculeAndAssignToAgence(vehicule.toEntity(), agenceId));
+                .body(vehiculeService.addVehiculeAndAssignToAgence(vehicule, agenceId));
     }
 }

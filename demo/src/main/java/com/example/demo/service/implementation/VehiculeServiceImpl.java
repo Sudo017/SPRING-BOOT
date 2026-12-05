@@ -1,5 +1,8 @@
 package com.example.demo.service.implementation;
 
+import com.example.demo.dto.VehiculeRequestDto;
+import com.example.demo.dto.VehiculeResponseDto;
+import com.example.demo.dto.VehiculeResumeDto;
 import com.example.demo.entity.Agence;
 import com.example.demo.entity.Equipement;
 import com.example.demo.entity.Vehicule;
@@ -10,6 +13,7 @@ import com.example.demo.repository.IAgenceRepository;
 import com.example.demo.repository.IEquipementRepository;
 import com.example.demo.repository.IVehiculeRepository;
 import com.example.demo.service.IVehiculeService;
+import com.example.demo.mapper.VehiculeMapper;
 import java.math.BigDecimal;
 import java.util.List;
 import org.slf4j.Logger;
@@ -27,18 +31,20 @@ public class VehiculeServiceImpl implements IVehiculeService {
     private final IVehiculeRepository vehiculeRepository;
     private final IEquipementRepository equipementRepository;
     private final IAgenceRepository agenceRepository;
+    private final VehiculeMapper vehiculeMapper;
 
-    public VehiculeServiceImpl(IVehiculeRepository vehiculeRepository, IEquipementRepository equipementRepository, IAgenceRepository agenceRepository) {
+    public VehiculeServiceImpl(IVehiculeRepository vehiculeRepository, IEquipementRepository equipementRepository,
+            IAgenceRepository agenceRepository, VehiculeMapper vehiculeMapper) {
         this.vehiculeRepository = vehiculeRepository;
         this.equipementRepository = equipementRepository;
         this.agenceRepository = agenceRepository;
+        this.vehiculeMapper = vehiculeMapper;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Vehicule findById(Long id) {
-        return vehiculeRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Vehicule", id));
+    public VehiculeResponseDto findById(Long id) {
+        return vehiculeMapper.toDto(chargerVehicule(id));
     }
 
     @Override
@@ -56,31 +62,26 @@ public class VehiculeServiceImpl implements IVehiculeService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Vehicule> findAll() {
-        return vehiculeRepository.findAll();
+    public List<VehiculeResumeDto> findAll() {
+        return vehiculeMapper.toResumeDtoList(vehiculeRepository.findAll());
     }
 
     @Override
-    public Vehicule create(Vehicule vehicule) {
-        if (vehicule.getIdVehicule() != null) {
-            throw new IllegalArgumentException("Création refusée : l'identifiant doit être null");
-        }
-        valider(vehicule);
-        return vehiculeRepository.save(vehicule);
+    public VehiculeResponseDto create(VehiculeRequestDto vehicule) {
+        return creerAvecAgence(vehicule, vehicule.agenceId());
     }
 
     @Override
-    public Vehicule update(Long id, Vehicule vehicule) {
-        Vehicule existant = findById(id);
+    public VehiculeResponseDto update(Long id, VehiculeRequestDto vehicule) {
+        Vehicule existant = chargerVehicule(id);
         valider(vehicule);
-        existant.setImmatriculation(vehicule.getImmatriculation());
-        existant.setMarque(vehicule.getMarque());
-        existant.setModele(vehicule.getModele());
-        existant.setCategorie(vehicule.getCategorie());
-        existant.setTarifJournalier(vehicule.getTarifJournalier());
-        existant.setStatut(vehicule.getStatut());
-        existant.setAgence(vehicule.getAgence());
-        return vehiculeRepository.save(existant);
+        existant.setImmatriculation(vehicule.immatriculation());
+        existant.setMarque(vehicule.marque());
+        existant.setModele(vehicule.modele());
+        existant.setCategorie(vehicule.categorie());
+        existant.setTarifJournalier(vehicule.tarifJournalier());
+        existant.setAgence(chargerAgence(vehicule.agenceId()));
+        return vehiculeMapper.toDto(vehiculeRepository.save(existant));
     }
 
     @Override
@@ -91,41 +92,54 @@ public class VehiculeServiceImpl implements IVehiculeService {
         vehiculeRepository.deleteById(id);
     }
 
-    private void valider(Vehicule vehicule) {
-        if (vehicule.getTarifJournalier() != null && vehicule.getTarifJournalier().signum() < 0) {
+    private void valider(VehiculeRequestDto vehicule) {
+        if (vehicule.tarifJournalier() != null && vehicule.tarifJournalier().signum() < 0) {
             throw new IllegalArgumentException("Le tarif journalier ne peut pas être négatif");
         }
     }
 
     @Override
-    public Vehicule affecterEquipement(Long vehiculeId, Long equipementId) {
-        Vehicule vehicule = findById(vehiculeId);
+    public VehiculeResponseDto affecterEquipement(Long vehiculeId, Long equipementId) {
+        Vehicule vehicule = chargerVehicule(vehiculeId);
         Equipement equipement = chargerEquipement(equipementId);
         if (vehicule.getEquipements().contains(equipement)) {
             throw new BusinessRuleException("L'équipement " + equipementId + " est déjà affecté au véhicule " + vehiculeId);
         }
         vehicule.addEquipement(equipement);
-        return vehicule;
+        return vehiculeMapper.toDto(vehicule);
     }
 
     @Override
-    public Vehicule desaffecterEquipement(Long vehiculeId, Long equipementId) {
-        Vehicule vehicule = findById(vehiculeId);
+    public VehiculeResponseDto desaffecterEquipement(Long vehiculeId, Long equipementId) {
+        Vehicule vehicule = chargerVehicule(vehiculeId);
         Equipement equipement = chargerEquipement(equipementId);
         if (!vehicule.getEquipements().contains(equipement)) {
             throw new BusinessRuleException("L'équipement " + equipementId + " n'est pas affecté au véhicule " + vehiculeId);
         }
         vehicule.removeEquipement(equipement);
-        return vehicule;
+        return vehiculeMapper.toDto(vehicule);
     }
 
     @Override
-    public Vehicule addVehiculeAndAssignToAgence(Vehicule vehicule, Long agenceId) {
-        Agence agence = agenceRepository.findById(agenceId)
-                .orElseThrow(() -> new ResourceNotFoundException("Agence", agenceId));
-        Vehicule nouveau = create(vehicule);
-        agence.addVehicule(nouveau);
-        return nouveau;
+    public VehiculeResponseDto addVehiculeAndAssignToAgence(VehiculeRequestDto vehicule, Long agenceId) {
+        return creerAvecAgence(vehicule, agenceId);
+    }
+
+    private VehiculeResponseDto creerAvecAgence(VehiculeRequestDto source, Long agenceId) {
+        Vehicule vehicule = vehiculeMapper.toEntity(source);
+        valider(source);
+        chargerAgence(agenceId).addVehicule(vehicule);
+        return vehiculeMapper.toDto(vehiculeRepository.save(vehicule));
+    }
+
+    private Vehicule chargerVehicule(Long id) {
+        return vehiculeRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Vehicule", id));
+    }
+
+    private Agence chargerAgence(Long id) {
+        return agenceRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Agence", id));
     }
 
     private Equipement chargerEquipement(Long id) {
