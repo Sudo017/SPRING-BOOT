@@ -7,6 +7,7 @@ import com.example.demo.entity.Agence;
 import com.example.demo.entity.Equipement;
 import com.example.demo.entity.Vehicule;
 import com.example.demo.enums.CategorieVehicule;
+import com.example.demo.enums.StatutVehicule;
 import com.example.demo.exception.BusinessRuleException;
 import com.example.demo.exception.ResourceNotFoundException;
 import com.example.demo.repository.IAgenceRepository;
@@ -49,15 +50,76 @@ public class VehiculeServiceImpl implements IVehiculeService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<Vehicule> findByCategory(CategorieVehicule categorie) {
-        return vehiculeRepository.findByCategorie(categorie);
+    public List<VehiculeResumeDto> findByCategory(CategorieVehicule categorie) {
+        return vehiculeMapper.toResumeDtoList(vehiculeRepository.findByCategorie(categorie));
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<Vehicule> findByCategorieAndTarifJournalier(
+    public List<VehiculeResumeDto> findByCategorieAndTarifJournalier(
             CategorieVehicule categorie, BigDecimal min, BigDecimal max) {
-        return vehiculeRepository.findByCategorieAndTarifJournalierBetween(categorie, min, max);
+        return vehiculeMapper.toResumeDtoList(
+                vehiculeRepository.findByCategorieAndTarifJournalierBetween(categorie, min, max));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeResumeDto> findByMarque(String marque) {
+        return vehiculeMapper.toResumeDtoList(vehiculeRepository.findByMarque(marque));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeResumeDto> findByCategorieAndStatut(CategorieVehicule categorie, StatutVehicule statut) {
+        return vehiculeMapper.toResumeDtoList(vehiculeRepository.findByCategorieAndStatut(categorie, statut));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeResumeDto> findByTarifJournalierBetween(BigDecimal min, BigDecimal max) {
+        return vehiculeMapper.toResumeDtoList(
+                vehiculeRepository.findByTarifJournalierBetweenOrderByTarifJournalierAsc(min, max));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeResumeDto> findByModeleContaining(String motCle) {
+        return vehiculeMapper.toResumeDtoList(vehiculeRepository.findByModeleContainingIgnoreCase(motCle));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeResumeDto> findByCategories(List<CategorieVehicule> categories) {
+        return vehiculeMapper.toResumeDtoList(vehiculeRepository.findByCategorieIn(categories));
+    }
+
+    @Override
+    public boolean existsByImmatriculation(String immatriculation) {
+        return vehiculeRepository.existsByImmatriculation(immatriculation);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countByStatut(StatutVehicule statut) {
+        return vehiculeRepository.countByStatut(statut);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeResumeDto> findTop3ByTarifJournalier() {
+        return vehiculeMapper.toResumeDtoList(vehiculeRepository.findTop3ByOrderByTarifJournalierAsc());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeResumeDto> findByAgenceId(Long agenceId) {
+        return vehiculeMapper.toResumeDtoList(vehiculeRepository.findByAgence_IdAgence(agenceId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VehiculeResumeDto> findWithoutAgence() {
+        return vehiculeMapper.toResumeDtoList(vehiculeRepository.findByAgenceIsNull());
     }
 
     @Override
@@ -126,6 +188,9 @@ public class VehiculeServiceImpl implements IVehiculeService {
     }
 
     private VehiculeResponseDto creerAvecAgence(VehiculeRequestDto source, Long agenceId) {
+        if (vehiculeRepository.existsByImmatriculation(source.immatriculation())) {
+            throw new BusinessRuleException("L'immatriculation " + source.immatriculation() + " est déjà utilisée");
+        }
         Vehicule vehicule = vehiculeMapper.toEntity(source);
         valider(source);
         chargerAgence(agenceId).addVehicule(vehicule);

@@ -1,11 +1,10 @@
 package com.example.demo.controller;
 
 import com.example.demo.dto.VehiculeRequestDto;
-import com.example.demo.dto.VehiculeRequestDto;
 import com.example.demo.dto.VehiculeResponseDto;
 import com.example.demo.dto.VehiculeResumeDto;
-import com.example.demo.entity.Vehicule;
 import com.example.demo.enums.CategorieVehicule;
+import com.example.demo.enums.StatutVehicule;
 import com.example.demo.service.IVehiculeService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -46,16 +45,68 @@ public class VehiculeController {
     }
 
     @GetMapping("/categorie/{categorie}")
-    public List<Vehicule> getVehiculesByCategory(@PathVariable CategorieVehicule categorie) {
+    public List<VehiculeResumeDto> getVehiculesByCategory(@PathVariable CategorieVehicule categorie) {
         return vehiculeService.findByCategory(categorie);
     }
 
     @GetMapping("/categorie/{categorie}/tarif")
-    public List<Vehicule> getVehiculesByCategoryAndPriceRange(
+    public List<VehiculeResumeDto> getVehiculesByCategoryAndPriceRange(
             @PathVariable CategorieVehicule categorie,
             @RequestParam BigDecimal min,
             @RequestParam BigDecimal max) {
         return vehiculeService.findByCategorieAndTarifJournalier(categorie, min, max);
+    }
+
+    @GetMapping("/recherche/marque/{marque}")
+    public List<VehiculeResumeDto> findByMarque(@PathVariable String marque) {
+        return vehiculeService.findByMarque(marque);
+    }
+
+    @GetMapping("/recherche/categorie/{categorie}/statut/{statut}")
+    public List<VehiculeResumeDto> findByCategorieAndStatut(
+            @PathVariable CategorieVehicule categorie, @PathVariable StatutVehicule statut) {
+        return vehiculeService.findByCategorieAndStatut(categorie, statut);
+    }
+
+    @GetMapping("/recherche/tarif/{min}/{max}")
+    public List<VehiculeResumeDto> findByTarifRange(
+            @PathVariable BigDecimal min, @PathVariable BigDecimal max) {
+        return vehiculeService.findByTarifJournalierBetween(min, max);
+    }
+
+    @GetMapping("/recherche/modele/{motCle}")
+    public List<VehiculeResumeDto> findByModele(@PathVariable String motCle) {
+        return vehiculeService.findByModeleContaining(motCle);
+    }
+
+    @GetMapping("/recherche/categories/{categories}")
+    public List<VehiculeResumeDto> findByCategories(@PathVariable List<CategorieVehicule> categories) {
+        return vehiculeService.findByCategories(categories);
+    }
+
+    @GetMapping("/recherche/immatriculation/{immatriculation}/existe")
+    public boolean existsByImmatriculation(@PathVariable String immatriculation) {
+        return vehiculeService.existsByImmatriculation(immatriculation);
+    }
+
+    @GetMapping("/recherche/statut/{statut}/count")
+    public long countByStatut(@PathVariable StatutVehicule statut) {
+        return vehiculeService.countByStatut(statut);
+    }
+
+    @GetMapping("/recherche/moins-chers")
+    public List<VehiculeResumeDto> getThreeCheapest() {
+        return vehiculeService.findTop3ByTarifJournalier();
+    }
+
+    @GetMapping("/recherche/agence/{agenceId}")
+    public List<VehiculeResumeDto> findByAgence(@PathVariable Long agenceId) {
+        return vehiculeService.findByAgenceId(agenceId);
+    }
+
+    @GetMapping("/recherche/sans-agence")
+    public List<VehiculeResumeDto> findWithoutAgence() {
+        return vehiculeService.findWithoutAgence();
     }
 
     @PostMapping
