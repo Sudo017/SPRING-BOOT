@@ -1,0 +1,49 @@
+# Project SOA – Car Rental Management
+
+Spring Boot REST API for managing rental agencies, vehicles, clients, reservations, contracts, payments, and maintenance. Uses Java 17, Spring Boot, Spring Data JPA, MySQL, and Maven.
+
+## Requirements
+
+- JDK 17+
+- MySQL on `localhost:3306`
+
+## Configuration and run
+
+Copy the safe configuration template and set database credentials through environment variables:
+
+```bash
+cp demo/src/main/resources/application.properties.example demo/src/main/resources/application.properties
+export DB_USERNAME=your_mysql_user
+export DB_PASSWORD=your_mysql_password
+cd demo
+./mvnw spring-boot:run
+```
+
+The application listens on port `8081` and uses the `/api` context path. The local
+`application.properties` file is Git-ignored; do not commit database credentials.
+
+## API examples
+
+- Swagger UI: `http://localhost:8081/api/swagger-ui/index.html`
+- List vehicles by category: `GET /api/vehicules/categorie/SUV`
+- Filter vehicles by category and daily price: `GET /api/vehicules/categorie/SUV/tarif?min=50&max=150`
+- List reservations by date: `GET /api/reservations/date?date=2026-12-05`
+- List distinct vehicles reserved by client email: `GET /api/reservations/vehicules?email=client@example.com`
+
+Vehicle categories: `CITADINE`, `BERLINE`, `SUV`, `UTILITAIRE`.
+
+POST and PUT endpoints use validated request DTOs in `demo/src/main/java/com/example/demo/dto`.
+Inputs are checked for required/non-blank values, valid email addresses, positive amounts and IDs,
+non-negative prices, and valid date ranges.
+
+## Project layout
+
+```text
+demo/src/main/java/com/example/demo/
+├── controller/  HTTP endpoints
+├── dto/         Validated request objects
+├── entity/      JPA entities
+├── enums/       Domain enumerations
+├── repository/  Spring Data repositories
+└── service/     Business logic
+```

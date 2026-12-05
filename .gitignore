@@ -1,0 +1,5 @@
+.idea/
+**/target/
+demo.zip
+demo/src/main/resources/application.properties
+!demo/src/main/resources/application.properties.example
