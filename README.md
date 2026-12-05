@@ -53,6 +53,8 @@ Vehicle categories: `CITADINE`, `BERLINE`, `SUV`, `UTILITAIRE`.
 POST and PUT endpoints use validated request DTOs in `demo/src/main/java/com/example/demo/dto`.
 Inputs are checked for required/non-blank values, valid email addresses, positive amounts and IDs,
 non-negative prices, and valid date ranges.
+Invalid request fields return a JSON object mapping field names to validation messages. Invalid enum
+values, such as an unknown vehicle category, return the affected field and its accepted values.
 
 ## Workshop questions: Vehicle DTOs, mapping, and validation
 

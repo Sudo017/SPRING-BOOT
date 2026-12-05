@@ -2,8 +2,10 @@ package com.example.demo.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -13,6 +15,8 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.exc.InvalidFormatException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
@@ -22,6 +26,31 @@ public class GlobalExceptionHandler {
         Map<String, String> erreurs = new LinkedHashMap<>();
         for (FieldError erreur : ex.getBindingResult().getFieldErrors()) {
             erreurs.putIfAbsent(erreur.getField(), erreur.getDefaultMessage());
+        }
+        return ResponseEntity.badRequest().body(erreurs);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, String>> handleUnreadableBody(HttpMessageNotReadableException ex) {
+        InvalidFormatException invalidFormat = findCause(ex, InvalidFormatException.class);
+        Map<String, String> erreurs = new LinkedHashMap<>();
+        if (invalidFormat == null) {
+            erreurs.put("body", "Request body contains invalid or malformed JSON.");
+        } else {
+            String field = invalidFormat.getPath().stream()
+                    .map(JacksonException.Reference::getPropertyName)
+                    .filter(name -> name != null && !name.isBlank())
+                    .reduce((first, last) -> last)
+                    .orElse("body");
+            Class<?> targetType = invalidFormat.getTargetType();
+            if (targetType != null && targetType.isEnum()) {
+                String allowedValues = Arrays.stream(targetType.getEnumConstants())
+                        .map(Object::toString)
+                        .collect(Collectors.joining(", "));
+                erreurs.put(field, "Must be one of: " + allowedValues + ".");
+            } else {
+                erreurs.put(field, "Invalid value for this field.");
+            }
         }
         return ResponseEntity.badRequest().body(erreurs);
     }
@@ -38,8 +67,7 @@ public class GlobalExceptionHandler {
         return reponse(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
-    @ExceptionHandler({IllegalArgumentException.class, HttpMessageNotReadableException.class,
-            MethodArgumentTypeMismatchException.class})
+    @ExceptionHandler({IllegalArgumentException.class, MethodArgumentTypeMismatchException.class})
     public ResponseEntity<Map<String, Object>> handleBadRequest(
             Exception ex, HttpServletRequest request) {
         return reponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
@@ -60,5 +88,16 @@ public class GlobalExceptionHandler {
         corps.put("message", message);
         corps.put("path", request.getRequestURI());
         return ResponseEntity.status(status).body(corps);
+    }
+
+    private <T extends Throwable> T findCause(Throwable exception, Class<T> causeType) {
+        Throwable cause = exception;
+        while (cause != null) {
+            if (causeType.isInstance(cause)) {
+                return causeType.cast(cause);
+            }
+            cause = cause.getCause();
+        }
+        return null;
     }
 }
