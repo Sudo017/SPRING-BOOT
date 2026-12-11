@@ -1,6 +1,8 @@
 package com.example.demo.aspect;
 
+import java.util.Arrays;
 import org.aspectj.lang.JoinPoint;
+import org.aspectj.lang.annotation.After;
 import org.aspectj.lang.annotation.Aspect;
 import org.aspectj.lang.annotation.Before;
 import org.aspectj.lang.annotation.Pointcut;
@@ -21,5 +23,11 @@ public class LoggingAspect {
     @Before("serviceMethods()")
     public void logServiceMethodCall(JoinPoint joinPoint) {
         LOGGER.info("Calling service method: {}", joinPoint.getSignature().toShortString());
+    }
+
+    @After("serviceMethods()")
+    public void logAfterServiceMethod(JoinPoint joinPoint) {
+        LOGGER.info("Finished service method: {} with arguments: {}",
+                joinPoint.getSignature().getName(), Arrays.deepToString(joinPoint.getArgs()));
     }
 }
